@@ -7,7 +7,7 @@ Analysis code for:
 
 This repository contains the scripts that generate every number and figure in the manuscript, in the
 order in which they are run. A previous pipeline for the original signature construction is archived
-separately (GitHub `zhaoliu216/psc-cca-mito-signature`, Zenodo).
+separately (GitHub `zhaoliu0216/psc-cca-mito-signature`, Zenodo).
 
 ## Quick start
 
@@ -56,3 +56,5 @@ e1071 1.7, nnls 1.6, ggplot2, patchwork, reshape2.
   the final atlas used in the paper is produced by `09_scrna_qc2.R`.
 - Random seed is set at the top of every script; the figures in the paper were produced with
   R 4.6.2 on Windows.
+
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25087676.svg)](https://doi.org/10.5281/zenodo.25087676)
