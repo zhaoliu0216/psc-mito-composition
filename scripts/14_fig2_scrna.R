@@ -1,6 +1,6 @@
 # ---------------------------------------------------------------------------
 # Part of the PSC mitochondrial-signature re-analysis.
-# Run from the repository root: source("config.R") is invoked below.
+# Run from the repository root; config.R resolves all paths.
 # ---------------------------------------------------------------------------
 source("config.R")
 
@@ -21,8 +21,12 @@ df <- data.frame(UMAP1 = um[,1], UMAP2 = um[,2], celltype = meta$celltype,
 ord <- df %>% group_by(celltype) %>% summarise(m = median(OXPHOS), n = n()) %>%
   filter(celltype != "Other") %>% arrange(m)
 lv <- ord$celltype
-pal <- c(Cholangiocyte="#8E44AD", HSC="#C0392B", Endothelial="#16A085", Macrophage="#E67E22",
-         Hepatocyte="#2E86C1", NK_cell="#7F8C8D", T_cell="#95A5A6", B_cell="#34495E", Plasma_cell="#D35400")
+source("00_palette.R")
+th <- theme_fig(8)
+## lineage colours follow the shared semantic palette where the lineage is named there
+pal <- c(Cholangiocyte = PAL[["cholangio"]], HSC = PAL[["hsc"]], Endothelial = "#009E73",
+         Macrophage = PAL[["immune"]], Hepatocyte = PAL[["hepatocyte"]], NK_cell = "#7F8C8D",
+         T_cell = "#B2BABB", B_cell = "#34495E", Plasma_cell = "#D35400")
 df$celltype <- factor(df$celltype, levels = c(lv, "Other"))
 
 pA <- ggplot(df[sample(nrow(df), 25000), ], aes(UMAP1, UMAP2, colour = celltype)) +
@@ -36,12 +40,14 @@ pA <- ggplot(df[sample(nrow(df), 25000), ], aes(UMAP1, UMAP2, colour = celltype)
 
 pB <- ggplot(df[sample(nrow(df), 25000), ], aes(UMAP1, UMAP2, colour = OXPHOS)) +
   geom_point(size = .25, alpha = .7) +
-  scale_colour_gradient2(low = "#2E86C1", mid = "grey90", high = "#C0392B", midpoint = 0) +
+  scale_colour_gradient2(low = PAL[["control"]], mid = "grey92", high = PAL[["disease"]], midpoint = 0) +
   labs(title = "OXPHOS score") + theme_void(base_size = 8) +
   theme(plot.title = element_text(size = 8, face = "bold"),
         legend.key.width = unit(.3, "cm"), legend.text = element_text(size = 6))
 
-pC <- ggplot(df[df$celltype != "Other", ], aes(celltype, OXPHOS, fill = celltype)) +
+dC <- df[df$celltype != "Other", ]
+dC$celltype <- factor(dC$celltype, levels = names(sort(tapply(dC$OXPHOS, dC$celltype, median), decreasing = TRUE)))
+pC <- ggplot(dC, aes(celltype, OXPHOS, fill = celltype)) +
   geom_violin(scale = "width", linewidth = .2) + geom_boxplot(width = .12, outlier.size = .2, linewidth = .2) +
   scale_fill_manual(values = pal) +
   labs(title = "OXPHOS by lineage", x = NULL, y = "OXPHOS score (z)") +
@@ -81,8 +87,8 @@ pE <- ggplot(comp, aes(sample, frac, fill = celltype)) +
 
 fig <- ((pA | pB) / (pC | pD) / pE) +
   plot_layout(heights = c(1.05, 1, .75)) + plot_annotation(tag_levels = "A")
-ggsave(file.path(FD, "Fig2_scrna.pdf"), fig, width = 7.4, height = 8.0)
-ggsave(file.path(FD, "Fig2_scrna.png"), fig, width = 7.4, height = 8.0, dpi = 300)
+save_fig(fig, "Fig2_scrna_v3", 180, 200, FD)
+
 
 ## donor-level stats table
 w <- reshape(as.data.frame(dm[, c("sample","celltype","m")]), idvar = "sample",
@@ -97,3 +103,12 @@ for (p in list(c("HSC","Macrophage"), c("HSC","T_cell"), c("Macrophage","T_cell"
       "P=", signif(wilcox.test(w[ok,p[1]], w[ok,p[2]], paired = TRUE)$p.value, 3), "\n")
 }
 cat("Fig2 saved\n")
+
+## export individual panels
+PD <- file.path(FD, "panels"); dir.create(PD, showWarnings = FALSE, recursive = TRUE)
+save_panel(pA, "Fig2_A", 90, 75, "A", PD)
+save_panel(pB, "Fig2_B", 90, 75, "B", PD)
+save_panel(pC, "Fig2_C", 90, 70, "C", PD)
+save_panel(pD, "Fig2_D", 90, 70, "D", PD)
+save_panel(pE, "Fig2_E", 180, 65, "E", PD)
+

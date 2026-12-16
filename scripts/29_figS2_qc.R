@@ -1,9 +1,10 @@
 # ---------------------------------------------------------------------------
 # Part of the PSC mitochondrial-signature re-analysis.
-# Run from the repository root: source("config.R") is invoked below.
+# Run from the repository root; config.R resolves all paths.
 # ---------------------------------------------------------------------------
 source("config.R")
 
+source("00_palette.R")
 # Fig S2: single-cell QC, clustering and per-sample cell numbers
 suppressPackageStartupMessages({library(Seurat); library(ggplot2); library(patchwork); library(dplyr)})
 FD <- FIGS
@@ -17,13 +18,13 @@ meta$sample <- factor(meta$sample, labels=paste0("D",1:8))
 
 pA <- ggplot(meta, aes(sample, nFeature, fill=sample)) + geom_violin(scale="width", linewidth=.2) +
   geom_boxplot(width=.12, outlier.size=.2, linewidth=.2) + scale_fill_viridis_d(option="D") +
-  labs(title="Detected genes", x=NULL, y="nFeature") + th + theme(legend.position="none")
+  labs(title="Detected genes", x=NULL, y="Detected genes per cell") + th + theme(legend.position="none")
 pB <- ggplot(meta, aes(sample, log10(nCount), fill=sample)) + geom_violin(scale="width", linewidth=.2) +
   geom_boxplot(width=.12, outlier.size=.2, linewidth=.2) + scale_fill_viridis_d(option="D") +
-  labs(title="UMI counts", x=NULL, y="log10(nCount)") + th + theme(legend.position="none")
+  labs(title="UMI counts", x=NULL, y="log10 UMI per cell") + th + theme(legend.position="none")
 pC <- ggplot(meta, aes(sample, mt, fill=sample)) + geom_violin(scale="width", linewidth=.2) +
   geom_boxplot(width=.12, outlier.size=.2, linewidth=.2) + scale_fill_viridis_d(option="D") +
-  labs(title="Mitochondrial reads", x=NULL, y="percent.mt") + th + theme(legend.position="none")
+  labs(title="Mitochondrial reads", x=NULL, y="Mitochondrial read fraction (%)") + th + theme(legend.position="none")
 um <- Embeddings(obj, "umap")
 du <- data.frame(U1=um[,1], U2=um[,2], cluster=obj$seurat_clusters)
 pD <- ggplot(du[sample(nrow(du), 25000),], aes(U1,U2,colour=cluster)) + geom_point(size=.2) +
@@ -38,3 +39,12 @@ fig <- (pA | pB | pC) / (pD | (pE | plot_spacer())) +
 ggsave(file.path(FD,"FigS2_scrna_qc.pdf"), fig, width=7.4, height=5.6)
 ggsave(file.path(FD,"FigS2_scrna_qc.png"), fig, width=7.4, height=5.6, dpi=300)
 cat("saved\n")
+
+## export individual panels
+PD <- file.path(FD, "panels"); dir.create(PD, showWarnings = FALSE, recursive = TRUE)
+save_panel(pA, "FigS2_A", 60, 55, "A", PD)
+save_panel(pB, "FigS2_B", 60, 55, "B", PD)
+save_panel(pC, "FigS2_C", 60, 55, "C", PD)
+save_panel(pD, "FigS2_D", 90, 90, "D", PD)
+save_panel(pE, "FigS2_E", 90, 60, "E", PD)
+

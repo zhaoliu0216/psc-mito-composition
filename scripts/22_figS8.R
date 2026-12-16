@@ -1,11 +1,11 @@
 # ---------------------------------------------------------------------------
 # Part of the PSC mitochondrial-signature re-analysis.
-# Run from the repository root: source("config.R") is invoked below.
+# Run from the repository root; config.R resolves all paths.
 # ---------------------------------------------------------------------------
 source("config.R")
 
 # Fig S8: robustness to the OXPHOS gene-set definition
-tab <- read.csv(U8_TABLE)
+tab <- read.csv("D:/DSH-home/B-我的资料/PSC手稿/26.12重建/02_结果/U8_geneset_robustness.csv")
 FD <- FIGS
 nm <- c("GeneCards", "KEGG OXPHOS", "Reactome RET", "TCA+RET")
 

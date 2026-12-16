@@ -1,6 +1,6 @@
 # ---------------------------------------------------------------------------
 # Part of the PSC mitochondrial-signature re-analysis.
-# Run from the repository root: source("config.R") is invoked below.
+# Run from the repository root; config.R resolves all paths.
 # ---------------------------------------------------------------------------
 source("config.R")
 
@@ -74,25 +74,32 @@ write.csv(svm_tab, file.path(RD,"FigS6_svm_rfe.csv"), row.names=FALSE)
 ## ---------------- figure ----------------
 suppressPackageStartupMessages({library(ggplot2); library(patchwork)})
 FD <- FIGS
-th <- theme_classic(base_size=8) + theme(plot.title=element_text(size=8,face="bold"),
-                                         axis.text=element_text(size=7))
+source("00_palette.R")
+th <- theme_fig(8)
 pA <- ggplot(data.frame(g=names(imp), v=as.numeric(imp)), aes(reorder(g,v), v)) +
   geom_col(aes(fill = g %in% c("COX5A","PSAP","THBS1","COX8A")), width=.65) +
-  scale_fill_manual(values=c("TRUE"="#C0392B","FALSE"="grey75")) +
+  scale_fill_manual(values=c("TRUE"=PAL[["disease"]],"FALSE"="grey80")) +
   coord_flip() + labs(title="Random forest importance", x=NULL, y="Mean decrease in Gini") +
   th + theme(legend.position="none")
-pB <- ggplot(svm_tab, aes(n_features, accuracy)) + geom_line(linewidth=.6, colour="#2E86C1") +
-  geom_point(size=1.5, colour="#2E86C1") +
-  geom_vline(xintercept=4, linetype=2, colour="#C0392B") +
+pB <- ggplot(svm_tab, aes(n_features, accuracy)) + geom_line(linewidth=.6, colour=PAL[["control"]]) +
+  geom_point(size=1.5, colour=PAL[["control"]]) +
+  geom_vline(xintercept=4, linetype=2, colour=PAL[["disease"]]) +
   scale_x_reverse(breaks=1:6) + ylim(.5, .9) +
   labs(title="SVM-RFE accuracy", x="Number of features", y="Leave-one-out accuracy") + th
 cvd <- data.frame(lambda=cv$lambda, cvm=cv$cvm, lo=cv$cvlo, hi=cv$cvup)
 pC <- ggplot(cvd, aes(log(lambda), cvm)) +
-  geom_ribbon(aes(ymin=lo, ymax=hi), alpha=.2, fill="#7F8C8D") +
-  geom_line(colour="#2E86C1", linewidth=.5) +
-  geom_vline(xintercept=log(cv$lambda.min), linetype=2, colour="#C0392B") +
+  geom_ribbon(aes(ymin=lo, ymax=hi), alpha=.2, fill=PAL[["neutral"]]) +
+  geom_line(colour=PAL[["control"]], linewidth=.5) +
+  geom_vline(xintercept=log(cv$lambda.min), linetype=2, colour=PAL[["disease"]]) +
   labs(title="LASSO cross-validation", x="log(lambda)", y="Binomial deviance") + th
-fig <- pA | pB | pC
-ggsave(file.path(FD,"FigS6_feature_selection.pdf"), fig, width=7.4, height=2.8)
-ggsave(file.path(FD,"FigS6_feature_selection.png"), fig, width=7.4, height=2.8, dpi=300)
+fig <- (pA | pB | pC) + plot_annotation(tag_levels="A") &
+  theme(plot.tag = element_text(size=9, face="bold"))
+save_fig(fig, "FigS4_feature_selection", 180, 75, FD)
 cat("figure saved\n")
+
+## export individual panels
+PD <- file.path(FD, "panels"); dir.create(PD, showWarnings = FALSE, recursive = TRUE)
+save_panel(pA, "FigS4_A", 60, 80, "A", PD)
+save_panel(pB, "FigS4_B", 60, 80, "B", PD)
+save_panel(pC, "FigS4_C", 60, 80, "C", PD)
+

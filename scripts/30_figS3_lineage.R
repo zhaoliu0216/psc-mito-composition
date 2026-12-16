@@ -1,9 +1,10 @@
 # ---------------------------------------------------------------------------
 # Part of the PSC mitochondrial-signature re-analysis.
-# Run from the repository root: source("config.R") is invoked below.
+# Run from the repository root; config.R resolves all paths.
 # ---------------------------------------------------------------------------
 source("config.R")
 
+source("00_palette.R")
 # Fig S3: the four-gene score is not explained by any single lineage fraction
 suppressPackageStartupMessages({library(ggplot2)})
 RD <- RESULTS
@@ -28,3 +29,8 @@ p <- ggplot(m, aes(reorder(cell_type, value), value, fill=variable)) +
 ggsave(file.path(FD,"FigS3_lineage_correlation.pdf"), p, width=6.2, height=3.4)
 ggsave(file.path(FD,"FigS3_lineage_correlation.png"), p, width=6.2, height=3.4, dpi=300)
 cat("saved\n")
+
+## export individual panels
+PD <- file.path(FD, "panels"); dir.create(PD, showWarnings = FALSE, recursive = TRUE)
+save_panel(p, "FigS3", 180, 90, NULL, PD)
+

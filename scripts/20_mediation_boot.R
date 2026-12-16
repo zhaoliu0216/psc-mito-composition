@@ -1,6 +1,6 @@
 # ---------------------------------------------------------------------------
 # Part of the PSC mitochondrial-signature re-analysis.
-# Run from the repository root: source("config.R") is invoked below.
+# Run from the repository root; config.R resolves all paths.
 # ---------------------------------------------------------------------------
 source("config.R")
 
@@ -62,3 +62,6 @@ out <- data.frame(term=names(est), est=round(est,3),
                   lo=round(ci[1,],3), median=round(ci[2,],3), hi=round(ci[3,],3))
 write.csv(out, file.path(RD,"U7_mediation_bootstrap.csv"), row.names=FALSE)
 print(out)
+
+write.csv(data.frame(prop = boot[ok, "prop"]), file.path(RD, "U7_boot_draws.csv"), row.names = FALSE)
+cat("saved U7_boot_draws.csv with", sum(ok), "draws\n")

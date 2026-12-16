@@ -1,6 +1,6 @@
 # ---------------------------------------------------------------------------
 # Part of the PSC mitochondrial-signature re-analysis.
-# Run from the repository root: source("config.R") is invoked below.
+# Run from the repository root; config.R resolves all paths.
 # ---------------------------------------------------------------------------
 source("config.R")
 
@@ -18,6 +18,9 @@ T4 <- T4_FILE
 RD <- RESULTS
 FD <- FIGS
 G  <- c("COX5A","PSAP","THBS1","COX8A")
+
+source("00_palette.R")
+th <- theme_fig(8)
 
 ## ---------------- data ----------------
 x <- read.csv(file.path(E,"GSE159676-data.csv"), check.names=FALSE, stringsAsFactors=FALSE)
@@ -112,15 +115,27 @@ pC <- ggplot(dfd, aes(reorder(grp, sp, FUN=median), sp, fill=grp)) +
   geom_boxplot(outlier.size=.4, linewidth=.25) + geom_jitter(width=.14, size=.6, alpha=.6) +
   scale_fill_manual(values=pal) + labs(title="OXPHOS score by diagnosis", x=NULL, y="OXPHOS score (z)") +
   theme(axis.text.x=element_text(angle=45, hjust=1, size=6))
-pDm <- ggplot(data.frame(k="Hepatocyte-mediated\nshare of PSC effect", v=prop), aes(k,v)) +
-  geom_col(fill="#2E86C1", width=.45) + geom_text(aes(label=sprintf("%.0f%%",100*v)), vjust=-.4, size=2.6) +
-  labs(title="Mediation (donor level)", x=NULL, y="Mediated proportion") + ylim(0,1) +
-  theme(axis.text.x=element_text(size=6))
-pE <- ggplot(data.frame(k=c("Four-gene\nscore","OXPHOS\npathway"), v=c(as.numeric(r4$auc), as.numeric(ro$auc))), aes(k,v)) +
-  geom_col(fill=c("#C0392B","#2E86C1"), width=.55) + geom_hline(yintercept=.5, linetype=2, colour="grey50") +
-  geom_text(aes(label=round(v,3)), vjust=-.4, size=2.4) +
-  labs(title="GSE26566: tumour vs surrounding", x=NULL, y="AUC") + ylim(0,1) +
-  theme(axis.text.x=element_text(size=6))
+RDD <- RESULTS
+boot <- read.csv(file.path(RDD, "U7_boot_draws.csv"))$prop
+pDm <- ggplot(data.frame(p = boot), aes(p)) +
+  geom_histogram(bins = 45, fill = PAL[["light"]], colour = "white", linewidth = .2) +
+  geom_vline(xintercept = prop, colour = PAL[["disease"]], linewidth = .7) +
+  geom_vline(xintercept = quantile(boot, c(.025, .975)), colour = PAL[["disease"]],
+             linewidth = .35, linetype = 2) +
+  annotate("text", x = prop, y = Inf, label = sprintf("%.0f%%", 100 * prop), vjust = 1.6,
+           hjust = -.15, size = 2.3, colour = PAL[["disease"]]) +
+  scale_x_continuous(limits = c(-1.2, 1.4)) +
+  labs(title = "Mediated proportion", x = "Proportion (5,000 bootstraps)", y = "Draws") + th
+
+gs <- read.csv(file.path(RDD, "U8_geneset_robustness.csv"))
+gs$set <- factor(gs$set, levels = gs$set[order(gs$AUC_GSE26566)])
+pE <- ggplot(gs, aes(AUC_GSE26566, set)) +
+  geom_segment(aes(x = .5, xend = AUC_GSE26566, yend = set), colour = PAL[["light"]], linewidth = .5) +
+  geom_point(size = 1.8, colour = PAL[["disease"]]) +
+  geom_vline(xintercept = .5, linetype = 2, colour = "grey50", linewidth = .3) +
+  geom_text(aes(label = sprintf("%.2f", AUC_GSE26566)), vjust = -1.0, size = 2.1, colour = "grey20") +
+  scale_x_continuous(limits = c(0, 1)) +
+  labs(title = "AUC by gene-set definition", x = "AUC (GSE26566 tumour vs surrounding)", y = NULL) + th
 pF <- ggplot() +
   geom_line(aes(x=1-r4$specificities, y=r4$sensitivities), colour="#C0392B", linewidth=.7) +
   geom_line(aes(x=1-ro$specificities, y=ro$sensitivities), colour="#2E86C1", linewidth=.7, linetype=2) +
@@ -130,15 +145,15 @@ pF <- ggplot() +
   annotate("text", x=.03, y=.89, hjust=0, label=sprintf("OXPHOS pathway  %.2f", as.numeric(ro$auc)), size=2.2, colour="#2E86C1")
 
 fig1 <- ((pA | pB) / (pC | pDm) / (pE | pF)) + plot_annotation(tag_levels="A")
-ggsave(file.path(FD,"Fig1_measurement.pdf"), fig1, width=7.2, height=7.6)
-ggsave(file.path(FD,"Fig1_measurement.png"), fig1, width=7.2, height=7.6, dpi=300)
+save_fig(fig1, "Fig1_measurement_v3", 180, 190, FD)
+
 
 ## ---------------- Fig 3 ----------------
 psc_cols <- colnames(rs)[14:25]
 s12 <- colMeans(t(scale(t(rs[G, psc_cols]))))
 ab <- data.frame(a=s12[1:6], b=s12[7:12])
 rab <- cor(ab$a, ab$b)
-p3A <- ggplot(ab, aes(a,b)) + geom_point(size=1.8, colour="#C0392B") +
+p3A <- ggplot(ab, aes(a,b)) + geom_point(size=1.8, colour=PAL[["disease"]]) +
   geom_smooth(method="lm", se=FALSE, colour="black", linewidth=.4) +
   geom_abline(slope=1, intercept=0, linetype=2, colour="grey50") + coord_equal(xlim=c(-2,2), ylim=c(-2,2)) +
   labs(title=sprintf("Two biopsies, same donor: r = %.2f", rab), x="score, biopsy a", y="score, biopsy b")
@@ -147,23 +162,52 @@ gen_r <- c(COX5A=cor(rs["COX5A",psc_cols][1:6], rs["COX5A",psc_cols][7:12]),
            THBS1=cor(rs["THBS1",psc_cols][1:6], rs["THBS1",psc_cols][7:12]),
            COX8A=cor(rs["COX8A",psc_cols][1:6], rs["COX8A",psc_cols][7:12]))
 gr <- data.frame(g=c(names(gen_r),"4-gene score"), r=c(gen_r, rab))
-p3B <- ggplot(gr, aes(reorder(g,r), r)) + geom_col(fill="#E67E22", width=.6) + geom_hline(yintercept=0) +
+p3B <- ggplot(gr, aes(reorder(g,r), r)) + geom_col(fill=PAL[["cholangio"]], width=.6) + geom_hline(yintercept=0) +
   labs(title="Gene-level agreement", x=NULL, y="Pearson r") +
   theme(axis.text.x=element_text(angle=30, hjust=1, size=6))
 sdv <- apply(rs[G, psc_cols],1,sd); pct <- ecdf(apply(rs[,psc_cols],1,sd))(sdv)*100
-p3C <- ggplot(data.frame(g=G,pct=pct), aes(reorder(g,pct),pct)) + geom_col(fill="#7F8C8D", width=.6) +
+p3C <- ggplot(data.frame(g=G,pct=pct), aes(reorder(g,pct),pct)) + geom_col(fill=PAL[["neutral"]], width=.6) +
   geom_hline(yintercept=50, linetype=2, colour="grey50") +
   labs(title="Expression variability", x=NULL, y="SD percentile (%)") +
   theme(axis.text.x=element_text(angle=30, hjust=1, size=6))
 aucs <- data.frame(cohort=c("Discovery\n(6 vs 6)","GSE26566","GSE32225"),
                    auc=c(0.667, as.numeric(r4$auc), as.numeric(r25$auc)),
                    lo=c(0.354,0.718,0.666), hi=c(0.938,0.855,0.933))
-p3D <- ggplot(aucs, aes(cohort, auc)) + geom_col(fill="#C0392B", width=.6) +
+p3D <- ggplot(aucs, aes(cohort, auc)) + geom_col(fill=PAL[["disease"]], width=.6) +
   geom_errorbar(aes(ymin=lo, ymax=hi), width=.15, linewidth=.4) +
   geom_hline(yintercept=.5, linetype=2, colour="grey50") +
   labs(title="AUC (discovery in-sample)", x=NULL, y="AUC (95% CI)") + ylim(0,1) +
   theme(axis.text.x=element_text(size=6))
 fig3 <- ((p3A | p3B) / (p3C | p3D)) + plot_annotation(tag_levels="A")
-ggsave(file.path(FD,"Fig3_panel_failure.pdf"), fig3, width=6.4, height=5.2)
-ggsave(file.path(FD,"Fig3_panel_failure.png"), fig3, width=6.4, height=5.2, dpi=300)
+## panel E: 1,000 random four-gene sets
+rnd <- read.csv(file.path(RD,"U6_random4_r_distribution.csv"))$r
+p3E <- ggplot(data.frame(r=rnd), aes(r)) +
+  geom_histogram(bins=38, fill=PAL[["light"]], colour="white", linewidth=.2) +
+  geom_vline(xintercept=0.04, colour=PAL[["disease"]], linewidth=.6) +
+  geom_vline(xintercept=0.62, colour=PAL[["hepatocyte"]], linewidth=.6, linetype=1) +
+  geom_vline(xintercept=-0.17, colour="grey35", linewidth=.45, linetype=2) +
+  annotate("text", x=0.04, y=Inf, label="panel 0.04", vjust=1.4, hjust=-.05, size=2.0, colour=PAL[["disease"]]) +
+  annotate("text", x=0.62, y=Inf, label="pathway 0.62", vjust=2.6, hjust=1.05, size=2.0, colour=PAL[["hepatocyte"]]) +
+  annotate("text", x=-0.17, y=Inf, label="Gindin -0.17", vjust=4, hjust=1.05, size=2.0, colour="grey30") +
+  labs(title="Random four-gene sets", x="Agreement between paired biopsies (r)", y="Sets") + th
+
+fig3 <- (p3A | p3B) / (p3C | p3D | p3E) +
+  plot_layout(heights=c(1,1)) + plot_annotation(tag_levels="A") &
+  theme(plot.tag=element_text(size=9, face="bold"))
+save_fig(fig3, "Fig3_panel_failure_v3", 180, 140, FD)
 cat("Fig1/Fig3 saved\n")
+
+## export individual panels
+PD <- file.path(FD, "panels"); dir.create(PD, showWarnings = FALSE, recursive = TRUE)
+save_panel(pA,  "Fig1_A", 90, 65, "A", PD)
+save_panel(pB,  "Fig1_B", 90, 65, "B", PD)
+save_panel(pC,  "Fig1_C", 90, 65, "C", PD)
+save_panel(pDm, "Fig1_D", 90, 65, "D", PD)
+save_panel(pE,  "Fig1_E", 90, 65, "E", PD)
+save_panel(pF,  "Fig1_F", 90, 65, "F", PD)
+save_panel(p3A, "Fig3_A", 90, 65, "A", PD)
+save_panel(p3B, "Fig3_B", 90, 65, "B", PD)
+save_panel(p3C, "Fig3_C", 60, 60, "C", PD)
+save_panel(p3D, "Fig3_D", 60, 60, "D", PD)
+save_panel(p3E, "Fig3_E", 60, 60, "E", PD)
+

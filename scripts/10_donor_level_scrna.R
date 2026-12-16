@@ -1,11 +1,11 @@
 # ---------------------------------------------------------------------------
 # Part of the PSC mitochondrial-signature re-analysis.
-# Run from the repository root: source("config.R") is invoked below.
+# Run from the repository root; config.R resolves all paths.
 # ---------------------------------------------------------------------------
 source("config.R")
 
 # Donor-level (n=8) comparison of OXPHOS by lineage: cells are not independent replicates
-m <- read.csv(CELLMETA, stringsAsFactors = FALSE)
+m <- read.csv("D:/DSH-home/B-我的资料/PSC手稿/26.12重建/02_结果/scrna_cellmeta_qc2.csv", stringsAsFactors = FALSE)
 m <- m[m$celltype != "Other", ]
 tab <- aggregate(OXPHOS ~ sample + celltype, m, mean)
 cnt <- aggregate(OXPHOS ~ sample + celltype, m, length)
