@@ -1,13 +1,12 @@
-# R package versions used for the analyses reported in the manuscript
 R 4.6.2
 Seurat 6.0.1
-Matrix (base)
+ggplot2
+patchwork
 pROC 1.19.1
 metafor 5.2.1
 glmnet 5.2
-randomForest 4.7.1.2
-e1071 1.7.17
+randomForest 4.7
+e1071 1.7
 nnls 1.6
-ggplot2 (tidyverse)
-patchwork
 reshape2
+viridis
